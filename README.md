@@ -1,65 +1,134 @@
-# 📡 ESP32-S3 Realtime ADS-B Airplane Radar (Gimhae / RKPK)
+# ✈️ RADAR 360 — CrowPanel 7.0" 실시간 항공기 레이더 & 스마트 대시보드
 
-CrowPanel 7.0" (ESP32-S3, 800×480 RGB) 디스플레이 기반의 **실시간 항공기 레이더(ADS-B) 시각화 프로젝트**입니다.  
-김해국제공항(RKPK)을 중심으로 반경 100km 이내의 실시간 항공기 위치, 고도, 속도, 진행 방위각을 수신하여 **사전 렌더링된 컬러 지형도 및 표준 계기 접근·출발 항로(STAR/SID)** 위에 관제 레이더(ATC) 스타일로 표시합니다.
+**Elecrow CrowPanel 7.0" HMI ESP32-S3 (800×480 RGB 터치 디스플레이)** 보드를 이용해 주변 상공을 비행하는 실제 여객기를 실시간으로 추적하고, 날씨·세계 시계·무선 펌웨어 업데이트(GitHub OTA)까지 지원하는 올인원 항공 레이더 프로젝트입니다.
+
+![실행화면](images/실행화면.png)
 
 ---
 
 ## ✨ 주요 기능
 
-* **실시간 ADS-B 항공 데이터 수신 (`api.adsb.lol`)**
-  * FreeRTOS 백그라운드 태스크(`xTaskCreatePinnedToCore`, Core 0)를 통해 네트워크 API 호출과 JSON 파싱을 비동기로 처리하여, 스윕 애니메이션의 프레임 저하 없이 부드러운 40fps 화면을 유지합니다.
-* **사전 렌더링 컬러 벡터 지형도 (`mapSprite`)**
-  * PSRAM 오프스크린 버퍼(`480×480`)에 남해안·동해안 해안선, 거제도·남해도·대마도, 낙동강 수계, 주요 간선축(경부·남해선) 및 주요 도시 라벨을 부팅 시 1회 사전 렌더링하여 고속 DMA 복사로 출력합니다.
-* **김해국제공항(RKPK) STAR/SID 항로 및 웨이포인트**
-  * 주요 접근·출발 항로선(점선) 및 핵심 픽스(`KADOL`, `TOPAX`, `DOTOL`, `DALSU`, `OLMEN`, `KAMIT`, `USN`)를 항공 차트 표준 심볼로 표시합니다.
-* **회전형 비행기 아이콘 & 고도별 컬러 코딩**
-  * 항공기의 실제 진행 방위(`trackDeg`)에 맞춰 회전하는 비행기 실루엣 아이콘과 속도 벡터선을 렌더링합니다.
-  * 고도에 따른 직관적인 색상 구분:
-    * 🔵 **30,000 ft 이상** (고고도 순항): 스카이 블루
-    * 🟢 **10,000 ~ 29,999 ft** (중고도 상승/강하): 브라이트 그린
-    * 🟡 **10,000 ft 미만** (저고도 접근/이륙): 앰버 옐로우
-    * 🔴 **고도 정보 없음**: 레드
-* **우측 통합 관제 정보 패널**
-  * 기준 공항에서 가까운 순으로 상위 10개 항공기의 편명(Callsign), 거리(km), 고도(ft), 대지속도(kt), 기종 코드 실시간 리스트 출력
-  * 한국 표준시(KST, `pool.ntp.org`) NTP 동기화 디지털 시계
+1. **실시간 ADS-B 항공기 레이더**
+   - `adsb.lol`, `adsb.fi`, `airplanes.live` 무료 항공 데이터를 자동 연동하여 반경 `10km ~ 200km` 내 비행기를 실시간으로 추적합니다.
+   - 고도별 색상 구분, 기수 방향 회전 아이콘, 비행 경로 벡터선, 콜사인(편명), 플라이트 레벨(`FL`), 속도(`kt` / `km/h`)를 레이더 스윕 애니메이션과 함께 표시합니다.
+2. **초경량 내장 벡터 지형도 & 접근 항로 (인터넷 지도 부하 0%)**
+   - 외부 지도 타일 다운로드 없이 보드 내부에서 한반도 해안선, 주요 강·도시, 김해국제공항(`RKPK`)의 STAR/SID 접근·출발 점선 항로(`KADOL`, `DOTOL`, `OLMEN`)를 즉시 렌더링합니다.
+   - 웹 콘솔에서 **① 컬러 지형도**, **② 전술 그린 HUD**, **③ 다크 모드** 3가지 테마를 선택할 수 있습니다.
+3. **직관적인 정전식 터치 조작 (`GT911`)**
+   - **지역(공항) 선택 팝업**: 우측 공항 정보 카드의 `[SELECT]`를 터치하면 김해·인천·제주를 비롯한 전 세계 15개 주요 공항을 한 번의 터치로 전환할 수 있습니다.
+   - **항공사 도장 & 측면 여객기 상세 카드**: 우측 항공기 목록이나 레이더 위 비행기 아이콘·콜사인을 터치하면, 해당 항공사 도장(대한항공·아시아나·제주항공·진에어·티웨이·에어부산 등 18개 이상 항공사)과 기종(B747/A380 4발기, B777/B787/A350 광동체, B737/A320, 터보프롭, 헬기)에 맞춘 **측면 여객기 일러스트**와 상세 운항 정보가 우측 하단에 표시됩니다.
+4. **실시간 날씨 & 3일 예보 (`Weather View`)**
+   - Open-Meteo API를 통해 현재 기온, 체감온도, 습도, 풍향/풍속, 기압, 강수량 및 3일간 최고/최저 기온과 강수 확률을 보여줍니다.
+5. **명품 아날로그 & 디지털 시계 7종 (`Clock View`)**
+   - 아날로그 4종(Rolex, Longines, Breitling, Omega 스타일)과 디지털 3종(Modern, Neon Ring, Retro Flip) 시계 및 전 세계 표준 시간대를 지원합니다.
+6. **스마트폰/PC 웹 설정 콘솔 (`http://radar.local`)**
+   - 코드를 다시 업로드하지 않고도 웹 브라우저에서 실시간 800×480 화면 미리 보기를 보며 Wi-Fi, 공항 좌표, 탐지 반경, 표시 단위, 화면 밝기를 즉시 변경할 수 있습니다.
+7. **GitHub Releases 무선 펌웨어 업데이트 (`OTA`)**
+   - 보드를 PC에 USB로 다시 연결하지 않고, 웹 콘솔의 `System & OTA` 탭에서 버튼 클릭 한 번으로 GitHub에 올린 최신 펌웨어를 무선 다운로드하여 업데이트합니다.
 
 ---
 
-## 🛠 하드웨어 및 개발 환경
+## 🛠️ 준비물 (하드웨어)
 
-* **MCU / Board:** Elecrow CrowPanel 7.0" HMI ESP32-S3 (800×480 RGB Parallel Interface, 8MB+ PSRAM 필수)
-* **Framework:** Arduino IDE / PlatformIO (`esp32` board package)
-* **필수 라이브러리:**
-  * [`LovyanGFX`](https://github.com/lovyan03/LovyanGFX) (v1.x 이상)
-  * [`ArduinoJson`](https://github.com/bblanchon/ArduinoJson) (v6.x 이상)
-  * `WiFi`, `HTTPClient`, `WiFiClientSecure`, `Wire` (ESP32 Arduino Core 기본 내장)
+- **메인 보드**: Elecrow CrowPanel 7.0" HMI ESP32-S3 (800×480 해상도, 정전식 터치 모델)
+- **케이블 및 전원**: USB-C 데이터/전원 겸용 케이블 (5V 2A 이상 안정적인 전원 권장)
 
 ---
 
-## ⚙️ 설치 및 설정 방법
-* Arduino IDE 보드 설정 (CrowPanel 7.0" ESP32-S3 기준)
+## 💻 Arduino IDE 설치 및 보드 설정 (초보자 가이드)
 
-  * Board: ESP32S3 Dev Module
+### 1단계: ESP32 보드 패키지 설치
+1. [Arduino IDE](https://www.arduino.cc/en/software)를 설치하고 실행합니다.
+2. 상단 메뉴 **파일(File) → 기본설정(Preferences)**을 엽니다.
+3. **추가 보드 관리자 URL** 입력란에 아래 주소를 붙여넣고 `확인`을 누릅니다.
+   ```text
+   [https://espressif.github.io/arduino-esp32/package_esp32_index.json](https://espressif.github.io/arduino-esp32/package_esp32_index.json)
+   ```
+4. 좌측 **보드 매니저(Boards Manager)** 아이콘을 클릭하고 `esp32`를 검색하여 **`esp32 by Espressif Systems`**를 설치합니다.
 
-  * PSRAM: OPI PSRAM (⚠️ 480×480 16-bit 스프라이트 2개를 사용하므로 반드시 활성화해야 합니다)
+### 2단계: 필수 라이브러리 설치
+좌측 **라이브러리 매니저(Library Manager)** 아이콘을 클릭하고 아래 **2개의 라이브러리**를 검색해 설치합니다. (나머지 `WiFi`, `WebServer`, `HTTPUpdate`, `Preferences` 등은 기본 내장되어 있습니다.)
 
-  * Partition Scheme: Huge APP (3MB No OTA/1MB SPIFFS)
+| 라이브러리 이름 | 제작자 (Author) | 용도 |
+| :--- | :--- | :--- |
+| **`LovyanGFX`** | `lovyan03` | 800×480 RGB LCD 고속 화면 출력 및 GT911 터치 제어 |
+| **`ArduinoJson`** | `Benoit Blanchon` | 실시간 항공기(ADS-B)·날씨·GitHub API JSON 데이터 파싱 |
 
+### 3단계: Arduino IDE `툴(Tools)` 필수 설정 ⚠️
+보드를 USB-C 포트(`UART0` 또는 `USB`)에 연결한 뒤, 상단 메뉴 **툴(Tools)**에서 아래 항목을 **정확히 동일하게** 맞춰주세요.
 
-* 컴파일 및 업로드
+| 설정 항목 | 선택해야 할 값 | 비고 |
+| :--- | :--- | :--- |
+| **Board** | `ESP32S3 Dev Module` | ESP32-S3 기본 보드 선택 |
+| **USB CDC On Boot** | `Disabled` | `UART0` 포트 연결 시 시리얼 모니터 출력용 |
+| **Flash Mode** | `QIO 80MHz` | 고속 플래시 읽기 모드 |
+| **Flash Size** | `4MB (32Mb)` 또는 `16MB (128Mb)` | 보유한 CrowPanel 7.0" 사양에 맞게 선택 |
+| **PSRAM** | **`OPI PSRAM`** | **필수 활성화** (끄면 화면 버퍼 메모리 부족으로 부팅 불가) |
+| **Partition Scheme** | **`Minimal SPIFFS (1.9MB APP with OTA/190KB SPIFFS)`** | **GitHub OTA 사용 필수 설정** (16MB 보드는 `8M with spiffs` 선택 가능) |
+| **Upload Speed** | `115200` | macOS 및 Windows 환경에서 가장 안정적인 업로드 속도 |
 
-🎨 색상 및 레이더 파라미터 커스터마이징
-  * 탐지 반경 변경: RADAR_RANGE_KM 및 API_RADIUS_NM 값을 수정하여 탐지 거리를 조정할 수 있습니다. (1 NM ≈ 1.852 km)
+> **중요**: 최초 1회는 반드시 USB 케이블을 연결해 위 설정으로 스케치를 업로드해야 이후부터 무선(OTA) 업데이트가 동작합니다.
 
-  * 스윕 속도 및 잔광 길이: SWEEP_SPEED(ms 단위 갱신 주기)와 TRAIL_WIDTH(잔광 각도)로 레이더 회전감을 조절합니다.
+---
 
-  * 컬러 지도 팔레트: setup() 내의 colSea, colLand, colCoast, colRiver, colAirway RGB565 값을 수정하여 원하는 야간/주간 관제 테마로 변경할 수 있습니다.
+## 📱 초기 Wi-Fi 연결 및 웹 콘솔 사용법
 
-📡 데이터 출처 (Data Source)
-  * 실시간 항공기 ADS-B 데이터는 adsb.lol Public API (/v2/point/{lat}/{lon}/{radius})를 통해 조회합니다.
+1. 펌웨어 업로드가 완료되면 화면에 **`RADAR 360 SETUP`** 안내 화면이 나타납니다.
+2. 스마트폰이나 노트북의 Wi-Fi 설정에서 **`RADAR-360-Setup`** 와이파이에 연결합니다. (비밀번호 없음)
+3. 웹 브라우저(크롬, 사파리 등)를 열고 주소창에 **`http://192.168.4.1`** 을 입력합니다.
+4. `Network` 탭에서 **`Scan networks`** 버튼을 눌러 집/사무실 Wi-Fi를 선택하고 비밀번호를 입력한 뒤 하단의 **`Save all settings`** 버튼을 누릅니다.
+5. 기기가 재부팅되며 Wi-Fi에 자동 연결됩니다. 이후에는 같은 공유기에 연결된 PC/스마트폰에서 **`http://radar.local`** 또는 화면 우측에 표시된 IP 주소(`http://192.168.x.x`)로 언제든 접속할 수 있습니다.
 
-  * 본 프로젝트는 교육 및 취미·관측 목적으로 제작되었으며, 실제 항공 항법이나 관제 용도로 사용할 수 없습니다.
+---
 
+## 👆 화면 터치 조작 가이드
 
-![실행 화면](./images/실행화면.png)
+| 화면 영역 | 터치 동작 | 실행 기능 |
+| :--- | :--- | :--- |
+| **우측 상단 항공기 목록** | 원하는 항공기 행(콜사인) 터치 | 해당 기체 강조 표시 + **우측 하단에 측면 여객기 이미지 & 상세 정보** 출력 |
+| **좌측 원형 레이더 지도** | 비행기 아이콘 또는 콜사인 글자 터치 | 지도에서 직접 항공기 선택 및 상세 정보 카드 열기 |
+| **우측 중단 공항 카드** | 카드 영역 또는 `[SELECT]` 버튼 터치 | **15개 주요 공항 선택 팝업** 열기 (터치 즉시 지역 및 지도 변경) |
+| **우측 하단 상세/시계 카드** | `[CLOSE]` / `[REGION]` / `[MODE >]` 터치 | 상세 카드 닫기 / 지역 팝업 열기 / 날씨·시계 화면으로 모드 전환 |
+| **시계 화면 (`Clock View`)** | 중앙 시계 다이얼 / 좌·우 패널 터치 | 7가지 시계 디자인 순환 변경 / 날씨 및 레이더 화면 복귀 |
+
+---
+
+## 🚀 GitHub OTA 무선 펌웨어 업데이트 방법
+
+코드를 수정한 뒤 USB 케이블 없이 무선으로 업데이트하는 절차입니다.
+
+1. **버전 번호 올리기**: 코드 상단의 `#define FW_VERSION "1.0.0"` 값을 `"1.0.1"`처럼 이전보다 높은 숫자로 수정합니다.
+2. **바이너리(.bin) 파일 추출**: Arduino IDE 상단 메뉴에서 **스케치(Sketch) → 컴파일된 바이너리 내보내기(Export Compiled Binary)**를 클릭합니다. 스케치 폴더 내부에 `build` 폴더가 생기며 **`*.ino.bin`** 파일이 생성됩니다.
+3. **GitHub Releases 업로드**:
+   - 본인의 GitHub 저장소 우측 메뉴에서 **Releases → Create a new release**를 클릭합니다.
+   - **Tag version**에 `v1.0.1`을 입력하고 **Release title**을 작성합니다.
+   - 하단 파일 첨부 영역에 방금 생성된 **`*.ino.bin`** 파일을 드래그해 올린 뒤 **Publish release**를 누릅니다.
+4. **기기에 무선 설치**:
+   - 브라우저로 **`http://radar.local`** 에 접속해 **`System & OTA`** 탭으로 이동합니다.
+   - 본인의 `GitHub Username`과 `Repository Name`을 입력하고 **`Check GitHub Release`**를 누릅니다.
+   - 새 버전(`v1.0.1`)이 확인되면 나타나는 **`Install Update Now`** 버튼을 누르면 화면에 진행률이 표시되면서 자동으로 업데이트 및 재부팅됩니다.
+
+---
+
+## 🔧 자주 묻는 질문 (문제 해결)
+
+- **Q. 업로드 후 화면이 켜지지 않거나 계속 재부팅됩니다.**
+  - Arduino IDE의 **툴(Tools) → PSRAM** 옵션이 **`OPI PSRAM`**으로 되어 있는지 확인하세요. `Disabled` 상태에서는 800×480 화면 버퍼를 생성하지 못해 재부팅됩니다.
+- **Q. 화면이 좌우로 미세하게 흔들립니다.**
+  - USB 허브 대신 PC 본체 포트나 5V 2A 이상 정품 충전기에 짧은 케이블로 직접 연결하세요. (본 코드에는 화면 떨림 방지를 위한 `10MHz PCLK` 안정화 타이밍이 기본 적용되어 있습니다.)
+- **Q. 시리얼 모니터에 아무 글자도 나오지 않습니다.**
+  - 보드의 `UART0` 포트에 연결했을 때는 **툴 → USB CDC On Boot**를 **`Disabled`**로 설정하고, 시리얼 모니터 우측 하단 통신 속도를 **`115200 baud`**로 맞춰주세요.
+- **Q. GitHub OTA 업데이트 진행 중 실패 메시지가 뜹니다.**
+  - 최초 USB 업로드 시 **툴 → Partition Scheme**을 `Huge APP (No OTA)`로 선택했을 가능성이 높습니다. `Minimal SPIFFS (1.9MB APP with OTA/190KB SPIFFS)`로 변경한 뒤 USB로 한 번 다시 업로드해 주세요.
+
+---
+
+## 📂 폴더 구조 예시
+
+```text
+radar-360-crowpanel/
+├── README.md
+├── RADAR_360_CrowPanel_7inch_OTA.ino
+└── images/
+    └── 실행화면.png
+```
